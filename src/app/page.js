@@ -1,36 +1,44 @@
 "use client";
 
-import { useState } from "react";
-import { messaging, getToken } from "@/app/lib/firebase";
+import { useState, useEffect } from "react";
+import { messaging, getFCMToken } from "@/app/lib/firebase";
 import { onMessage } from "firebase/messaging";
 
 export default function UserPage() {
   const [name, setName] = useState("");
   const [status, setStatus] = useState("");
 
+  // ✅ Foreground listener
+  useEffect(() => {
+    if (!messaging) return;
+
+    const unsubscribe = onMessage(messaging, (payload) => {
+      console.log("📩 Foreground message:", payload);
+      setStatus(`🔔 Message: ${payload?.notification?.title}`);
+    });
+
+    return () => unsubscribe();
+  }, []);
+
   const handleLogin = async (e) => {
     e.preventDefault();
 
     try {
       // Ask permission
-      const permission = await data.requestPermission();
+      const permission = await Notification.requestPermission();
       if (permission !== "granted") {
         setStatus("❌ Notification permission denied");
         return;
       }
 
-      // Get FCM Token
-      const token = await getToken(messaging, {
-        vapidKey:
-          "BMcKq-HPjoQ7gqUYtc_z3zvbnd4Kavm-qSkfUPveL0VwqKvEmaXdD4SWvg0DpM0HMNznlbswUW5YHaX2Nw6cx-M",
-      });
-
+      // ✅ Get token only once
+      const token = await getFCMToken();
       if (!token) {
-        setStatus("❌ Failed to get token");
+        setStatus("❌ Token not generated (maybe service worker not registered)");
         return;
       }
 
-      // Save token to backend
+      // ✅ Send token only once to backend
       const res = await fetch("http://localhost:3000/api/subscribe", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -43,12 +51,6 @@ export default function UserPage() {
       } else {
         setStatus("❌ " + data.error);
       }
-
-      // Foreground messages (log only, no popup!)
-      onMessage(messaging, (payload) => {
-        console.log("📩 Foreground message:", payload);
-        setStatus(`🔔 Message received: ${payload?.notification?.title}`);
-      });
     } catch (err) {
       setStatus("❌ Error: " + err.message);
     }
@@ -59,7 +61,12 @@ export default function UserPage() {
       <h1>🙋 User Login (3002)</h1>
       <form
         onSubmit={handleLogin}
-        style={{ display: "flex", flexDirection: "column", gap: 10, maxWidth: 300 }}
+        style={{
+          display: "flex",
+          flexDirection: "column",
+          gap: 10,
+          maxWidth: 300,
+        }}
       >
         <input
           type="text"
