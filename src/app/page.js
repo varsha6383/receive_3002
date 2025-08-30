@@ -37,9 +37,9 @@ export default function UserPage() {
         setStatus("❌ Token not generated (maybe service worker not registered)");
         return;
       }
-
+      const API = process.env.NEXT_PUBLIC_BACKEND_URL;
       // ✅ Send token only once to backend
-      const res = await fetch("http://localhost:3000/api/subscribe", {
+      const res = await fetch(`${API}/api/subscribe`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ name, fcmToken: token }),
