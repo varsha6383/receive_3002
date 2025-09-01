@@ -1,3 +1,4 @@
+
 importScripts("https://www.gstatic.com/firebasejs/10.13.2/firebase-app-compat.js");
 importScripts("https://www.gstatic.com/firebasejs/10.13.2/firebase-messaging-compat.js");
 
@@ -10,26 +11,23 @@ firebase.initializeApp({
 
 const messaging = firebase.messaging();
 
+// ✅ Background messages (only from `data`)
 messaging.onBackgroundMessage((payload) => {
-  console.log("📩 Received background message:", payload);
+  console.log("📩 Background message:", payload);
 
-  const { title, body, url } = payload.data;
+  const { title, body, url } = payload.data || {};
 
-  // const notificationOptions = {
-  //   body,
-  //   icon,
-  //   data: { url: click_action || "/" },
-  // };
-
-  self.registration.showNotification(title, {
-    body,
-    data: { url },
-  });
+  if (title && body) {
+    self.registration.showNotification(title, {
+      body,
+      data: { url: url || "/" },
+    });
+  }
 });
 
+// ✅ Notification click
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
-  if (event.notification.data?.url) {
-    event.waitUntil(clients.openWindow(event.notification.data.url));
-  }
+  const targetUrl = event.notification.data?.url || "/";
+  event.waitUntil(clients.openWindow(targetUrl));
 });

@@ -14,7 +14,12 @@ export default function UserPage() {
 
     const unsubscribe = onMessage(messaging, (payload) => {
       console.log("📩 Foreground message:", payload);
-      setStatus(`🔔 Message: ${payload?.notification?.title}`);
+
+      const { title, body } = payload.data || {};
+      if (title && body) {
+        new Notification(title, { body });
+        setStatus(`🔔 Message: ${title}`);
+      }
     });
 
     return () => unsubscribe();
@@ -24,22 +29,19 @@ export default function UserPage() {
     e.preventDefault();
 
     try {
-      // Ask permission
       const permission = await Notification.requestPermission();
       if (permission !== "granted") {
         setStatus("❌ Notification permission denied");
         return;
       }
 
-      // ✅ Get token only once
       const token = await getFCMToken();
       if (!token) {
         setStatus("❌ Token not generated (maybe service worker not registered)");
         return;
       }
-      const API = process.env.NEXT_PUBLIC_BACKEND_URL;
-      // ✅ Send token only once to backend
-      const res = await fetch(`${API}/api/subscribe`, {
+
+      const res = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/api/subscribe`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ name, fcmToken: token }),
@@ -61,12 +63,7 @@ export default function UserPage() {
       <h1>🙋 User Login (3002)</h1>
       <form
         onSubmit={handleLogin}
-        style={{
-          display: "flex",
-          flexDirection: "column",
-          gap: 10,
-          maxWidth: 300,
-        }}
+        style={{ display: "flex", flexDirection: "column", gap: 10, maxWidth: 300 }}
       >
         <input
           type="text"
@@ -81,3 +78,9 @@ export default function UserPage() {
     </div>
   );
 }
+
+
+
+
+
+
